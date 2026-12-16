@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>신동백 여성부 주말 번개 대진표</title>
+<meta name="claude:search" content="여섯 조 열여덟 팀의 30경기 대진을 육각형 도형으로 보여주는 인터랙티브 페이지입니다. 라운드, 조, 팀을 누르면 해당 경기 선과 번호, 선수 이름이 표시됩니다. 아래에는 고른 경기만 보여주는 경기 순서표가 있습니다. 토너먼트 대진표, 리그 일정표와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141517);--ink:light-dark(#16171a,#eceef1);--mut:light-dark(#5c6068,#a3a8b0);--line:light-dark(#dfe1e5,#2c2f34);--chip:light-dark(#f2f3f5,#1f2125);--sel:light-dark(#16171a,#eceef1);--selink:light-dark(#ffffff,#141517);
+--aF:light-dark(#CECBF6,#3C3489);--aS:light-dark(#534AB7,#AFA9EC);--aT:light-dark(#26215C,#EEEDFE);
+--bF:light-dark(#9FE1CB,#085041);--bS:light-dark(#0F6E56,#5DCAA5);--bT:light-dark(#04342C,#E1F5EE);
+--cF:light-dark(#FAC775,#633806);--cS:light-dark(#854F0B,#EF9F27);--cT:light-dark(#412402,#FAEEDA);--lab:light-dark(#ffffff,#1f2125)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+main{max-width:760px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:clamp(24px,6vw,34px);line-height:1.1;margin:4px 0 12px;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+<h1>육각형 대진표 · 30경기</h1>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.bar button{font:inherit;font-size:14px;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.bar button[aria-pressed=true]{background:var(--sel);color:var(--selink);border-color:var(--sel)}
+.bar button:focus-visible{outline:2px solid #ff4f00;outline-offset:2px}
+.sw{width:14px;height:3px;border-radius:2px;display:inline-block}
+svg{width:100%;height:auto;display:block;touch-action:manipulation}
+svg text{font-family:"Noto Sans KR",system-ui,sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin:4px 0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+#info{font-size:14px;color:var(--mut);margin:8px 0 0;min-height:24px;line-height:1.7}
+#info b{color:var(--ink);font-weight:500}
+</style>
+<div class="bar" id="rbar">
+  <button data-r="0">전체</button>
+  <button data-r="1"><span class="sw" style="background:#7F77DD"></span>1R</button>
+  <button data-r="2"><span class="sw" style="background:#1D9E75"></span>2R</button>
+  <button data-r="3"><span class="sw" style="background:#D85A30"></span>3R</button>
+  <button data-r="4"><span class="sw" style="background:#378ADD"></span>4R</button>
+</div>
+<div class="bar" id="gbar">
+  <button data-g="1">호랑이있소</button><button data-g="2">토끼용</button><button data-g="3">뱀 독</button>
+  <button data-g="4">잔나비</button><button data-g="5">꼬꼬</button><button data-g="6">돼지양</button>
+</div>
+<svg id="hex" viewBox="0 0 680 590" role="img" aria-label="육각형 대진도"><g id="under"></g><g id="nodes"></g><g id="over"></g><g id="labels"></g></svg>
+<div class="legend">
+  <span><span class="dot" style="background:var(--aF);border:1px solid var(--aS)"></span>A팀</span>
+  <span><span class="dot" style="background:var(--bF);border:1px solid var(--bS)"></span>B팀</span>
+  <span><span class="dot" style="background:var(--cF);border:1px solid var(--cS)"></span>C팀 (고정 멤버 + 라운드별 짝)</span>
+</div>
+<div id="info">라운드, 조 이름, 팀 원을 누르면 아래 경기 순서표도 함께 걸러집니다.</div>
+
+<style>
+h2{font-size:20px;margin:28px 0 8px;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mut);font-weight:500}
+td.n{font-weight:700;white-space:nowrap}
+.gn{display:inline-block;background:light-dark(#ffe98a,#5c4b00);color:light-dark(#3d3100,#fff3b8);font-weight:700;padding:0 7px;border-radius:5px;margin-right:6px;white-space:nowrap}
+.vs{color:var(--mut)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:4.5em;margin-inline-start:-5em;color:var(--mut)}}
+</style>
+<h2>경기 순서</h2>
+<table class="stack"><thead><tr><th>번호</th><th>라운드</th><th>팀</th><th>상대</th></tr></thead><tbody id="tb"></tbody></table>
+</main>
+<script>
+{
+const NAMES={1:'호랑이있소',2:'토끼용',3:'뱀 독',4:'잔나비',5:'꼬꼬',6:'돼지양'};
+const MEM={'1A':['오영미','박미라'],'1B':['이정미','홍성진'],'1C':['정미선','+ 짝'],'2A':['이희경','이미숙'],'2B':['이제희','윤지연'],'2C':['김정은','+ 짝'],'3A':['민홍미','윤해숙'],'3B':['최여숙','김유미'],'3C':['박순순','+ 짝'],'4A':['정지혜','신미영'],'4B':['현은정','류선우'],'4C':['박선영','+ 짝'],'5A':['양현영','최세나'],'5B':['최성옥','장윤미'],'5C':['허남희','+ 짝'],'6A':['최혜진','서경주'],'6B':['이소영','오은경'],'6C':['신미자','+ 짝']};
+const CP={'1C':['이정미','홍성진','박미라','오영미'],'2C':['이제희','이미숙','이희경','윤지연'],'3C':['김유미','최여숙','민홍미','윤해숙'],'4C':['정지혜','현은정','류선우','신미영'],'5C':['장윤미','최세나','최성옥','양현영'],'6C':['오은경','서경주','이소영','최혜진']};
+const cx=340,cy=290,R=165,RC=82,NR=26;
+const col={1:'#7F77DD',2:'#1D9E75',3:'#D85A30',4:'#378ADD'};
+const dash={1:'',2:'10 5',3:'3 4',4:'12 4 2 4'};
+const games=[[1,"1C","4C","이정미/정미선","정지혜/박선영"],[1,"2A","6B","이희경/이미숙","이소영/오은경"],[1,"2C","3C","이제희/김정은","김유미/박순순"],[1,"6A","1B","최혜진/서경주","이정미/홍성진"],[1,"4A","5B","정지혜/신미영","최성옥/장윤미"],[1,"1A","3B","오영미/박미라","최여숙/김유미"],[1,"3A","4B","민홍미/윤해숙","현은정/류선우"],[1,"5C","6C","장윤미/허남희","오은경/신미자"],[1,"5A","2B","양현영/최세나","이제희/윤지연"],[2,"6A","4B","최혜진/서경주","현은정/류선우"],[2,"3A","6B","민홍미/윤해숙","이소영/오은경"],[2,"5A","3B","양현영/최세나","최여숙/김유미"],[2,"2A","1B","이희경/이미숙","이정미/홍성진"],[2,"1A","5B","오영미/박미라","최성옥/장윤미"],[2,"4A","2B","정지혜/신미영","이제희/윤지연"],[2,"4C","5C","현은정/박선영","최세나/허남희"],[2,"1C","3C","홍성진/정미선","최여숙/박순순"],[2,"2C","6C","이미숙/김정은","서경주/신미자"],[3,"3C","4C","민홍미/박순순","류선우/박선영"],[3,"1C","6C","박미라/정미선","이소영/신미자"],[3,"4A","1B","정지혜/신미영","이정미/홍성진"],[3,"2C","5C","이희경/김정은","최성옥/허남희"],[3,"6A","3B","최혜진/서경주","최여숙/김유미"],[3,"5A","6B","양현영/최세나","이소영/오은경"],[3,"1A","2B","오영미/박미라","이제희/윤지연"],[3,"2A","4B","이희경/이미숙","현은정/류선우"],[3,"3A","5B","민홍미/윤해숙","최성옥/장윤미"],[4,"2C","4C","윤지연/김정은","신미영/박선영"],[4,"1C","5C","오영미/정미선","양현영/허남희"],[4,"3C","6C","윤해숙/박순순","최혜진/신미자"]];
+const NS='http://www.w3.org/2000/svg',pos={};
+const mk=(t,a)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);return e;};
+const $=id=>document.getElementById(id);
+const nodes=$('nodes'),under=$('under'),over=$('over'),labs=$('labels'),info=$('info');
+const nm=k=>NAMES[k[0]]+' '+k[1];
+const poly=[],gLabels={};
+for(let g=1;g<=6;g++){
+  const ang=(-90+60*(g-1))*Math.PI/180,c=Math.cos(ang),s=Math.sin(ang),gx=cx+R*c,gy=cy+R*s,tx=-s,ty=c;
+  poly.push(gx+','+gy);
+  pos[g+'A']=[gx-tx*31,gy-ty*31];pos[g+'B']=[gx+tx*31,gy+ty*31];pos[g+'C']=[cx+RC*c,cy+RC*s];
+  const t=mk('text',{x:cx+(R+88)*c,y:cy+(R+88)*s,'text-anchor':'middle','dominant-baseline':'central','font-size':'17','font-weight':'700',fill:'var(--ink)',style:'cursor:pointer'});
+  t.textContent=NAMES[g];t.addEventListener('click',()=>pickGroup(g));nodes.appendChild(t);gLabels[g]=t;
+}
+under.appendChild(mk('polygon',{points:poly.join(' '),fill:'none',stroke:'var(--line)','stroke-width':'1','stroke-dasharray':'4 4'}));
+const lines=games.map(([r,a,b,pa,pb],i)=>{
+  const [x1,y1]=pos[a],[x2,y2]=pos[b],L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L;
+  const seg=[x1+ux*(NR+2),y1+uy*(NR+2),x2-ux*(NR+2),y2-uy*(NR+2)];
+  const l=mk('line',{x1:seg[0],y1:seg[1],x2:seg[2],y2:seg[3],stroke:col[r],'stroke-width':'2.4','stroke-dasharray':dash[r],'stroke-linecap':'round'});
+  under.appendChild(l);
+  return {l,seg,r,a,b,pa,pb,n:i+1,c:a.endsWith('C'),len:Math.hypot(seg[2]-seg[0],seg[3]-seg[1])};
+});
+const dseg=(px,py,s)=>{const [x1,y1,x2,y2]=s,dx=x2-x1,dy=y2-y1;let t=((px-x1)*dx+(py-y1)*dy)/(dx*dx+dy*dy);t=Math.max(0,Math.min(1,t));return Math.hypot(px-(x1+t*dx),py-(y1+t*dy));};
+const TS=[];for(let t=0.5;t>=0.08;t-=0.01){TS.push(t);if(t!==0.5)TS.push(1-t);}
+const NODEPTS=Object.values(pos);
+function placeLabels(vis){
+  while(labs.firstChild)labs.removeChild(labs.firstChild);
+  const placed=[];
+  vis.slice().sort((p,q)=>p.len-q.len).forEach(o=>{
+    const [x1,y1,x2,y2]=o.seg,L=o.len,nx=-(y2-y1)/L,ny=(x2-x1)/L;
+    let best=[(x1+x2)/2,(y1+y2)/2],bs=-Infinity;
+    outer: for(const off of [0,14,-14,20,-20]){for(const t of TS){
+      const x=x1+(x2-x1)*t+nx*off,y=y1+(y2-y1)*t+ny*off;let sc=99;
+      for(const p of placed)sc=Math.min(sc,Math.hypot(p[0]-x,p[1]-y)-24);
+      for(const p of NODEPTS)sc=Math.min(sc,Math.hypot(p[0]-x,p[1]-y)-(NR+12));
+      for(const v of vis)if(v!==o)sc=Math.min(sc,dseg(x,y,v.seg)-12);
+      if(sc>bs){bs=sc;best=[x,y];}
+      if(sc>=0)break outer;}}
+    placed.push(best);
+    const g=mk('g',{});
+    g.appendChild(mk('circle',{cx:best[0],cy:best[1],r:11,fill:'var(--lab)',stroke:col[o.r],'stroke-width':'1.4'}));
+    const t=mk('text',{x:best[0],y:best[1],'text-anchor':'middle','dominant-baseline':'central','font-size':'12','font-weight':'500',fill:'var(--ink)'});t.textContent=o.n;g.appendChild(t);
+    labs.appendChild(g);
+  });
+}
+const circles={},partnerTxt={},C={A:['--aF','--aS','--aT'],B:['--bF','--bS','--bT'],C:['--cF','--cS','--cT']};
+for(const k in pos){
+  const [f,s,tc]=C[k[1]];
+  const g=mk('g',{style:'cursor:pointer'});
+  g.appendChild(mk('circle',{cx:pos[k][0],cy:pos[k][1],r:NR,fill:`var(${f})`,stroke:`var(${s})`,'stroke-width':'1'}));
+  MEM[k].forEach((x,i)=>{const t=mk('text',{x:pos[k][0],y:pos[k][1]+(i?8:-8),'text-anchor':'middle','dominant-baseline':'central','font-size':'12',fill:`var(${tc})`});t.textContent=x;g.appendChild(t);if(i===1&&k.endsWith('C'))partnerTxt[k]=t;});
+  g.addEventListener('click',()=>pickTeam(k));nodes.appendChild(g);circles[k]=g;
+}
+const setPartners=r=>{for(const k in partnerTxt)partnerTxt[k].textContent=(r>=1&&r<=4)?CP[k][r-1]:'+ 짝';};
+function apply(f,focus,keep){
+  const vis=[];
+  lines.forEach(o=>{const on=f(o);if(on){vis.push(o);(focus?over:under).appendChild(o.l);o.l.setAttribute('opacity','1');}else{under.appendChild(o.l);o.l.setAttribute('opacity',focus?'0':'1');}if(o.tr)o.tr.style.display=on?'':'none';});
+  placeLabels(vis);
+  const used=new Set(vis.flatMap(o=>[o.a,o.b]));if(keep)keep.forEach(k=>used.add(k));
+  for(const k in circles)circles[k].setAttribute('opacity',(!focus||used.has(k))?'1':'0.25');
+}
+function setBtn(r,g){
+  document.querySelectorAll('#rbar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===String(r)));
+  document.querySelectorAll('#gbar button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.g===String(g)));
+  for(const k in gLabels)gLabels[k].setAttribute('text-decoration',String(k)===String(g)?'underline':'none');
+}
+function listGames(title,mine,side){
+  info.textContent=title+' · 아래 경기 순서표에 표시됩니다.';
+}
+const base=info.textContent;
+function show(r){apply(o=>r==='0'||(r==='ab'&&!o.c)||(r==='c'&&o.c)||String(o.r)===r,r!=='0');setPartners(parseInt(r));setBtn(r,'-');info.textContent=base;}
+function pickTeam(k){const mine=lines.filter(o=>o.a===k||o.b===k).sort((x,y)=>x.n-y.n);apply(o=>mine.includes(o),true);setPartners(0);setBtn('-','-');listGames(nm(k)+' 경기 '+mine.length+'개',mine,o=>o.a===k?'a':'b');}
+function pickGroup(g){const gs=String(g),mine=lines.filter(o=>o.a[0]===gs||o.b[0]===gs).sort((x,y)=>x.n-y.n);apply(o=>mine.includes(o),true,[gs+'A',gs+'B',gs+'C']);setPartners(0);setBtn('-',g);listGames(NAMES[g]+' 조 경기 '+mine.length+'개',mine,o=>o.a[0]===gs?'a':'b');}
+document.querySelectorAll('#rbar button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.r)));
+document.querySelectorAll('#gbar button').forEach(b=>b.addEventListener('click',()=>pickGroup(b.dataset.g)));
+const tb=$('tb');
+lines.forEach(o=>{const tr=document.createElement('tr');o.tr=tr;
+  [[String(o.n),'번호','n'],[o.r+'R','라운드'],[o.pa.replace('/','·'),'팀','',NAMES[o.a[0]]],[o.pb.replace('/','·'),'상대','',NAMES[o.b[0]]]].forEach(([v,l,c,g])=>{const td=document.createElement('td');if(g){const sp=document.createElement('span');sp.className='gn';sp.textContent=g;td.appendChild(sp);td.appendChild(document.createTextNode(v));}else td.textContent=v;td.dataset.l=l;if(c)td.className=c;tr.appendChild(td);});
+  tb.appendChild(tr);});
+show('0');
+}
+</script>
+</body>
+</html>
