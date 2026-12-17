@@ -34,6 +34,8 @@ svg{width:100%;height:auto;display:block;touch-action:manipulation}
 svg text{font-family:"Noto Sans KR",system-ui,sans-serif}
 .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin:4px 0}
 #info{font-size:14px;color:var(--mut);margin:8px 0 0;min-height:24px;line-height:1.7}
+#info .bcrow{color:var(--ink);padding:3px 0}#info .bcrow b{font-weight:700}
+.gn{display:inline-block;background:light-dark(#ffe98a,#5c4b00);color:light-dark(#3d3100,#fff3b8);font-weight:700;padding:0 7px;border-radius:5px;margin-right:6px;white-space:nowrap}
 </style>
 <div class="bar" id="rbar">
   <button data-r="0">전체</button>
@@ -65,7 +67,6 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--mut);font-weight:500}
 td.n{font-weight:700;white-space:nowrap}
-.gn{display:inline-block;background:light-dark(#ffe98a,#5c4b00);color:light-dark(#3d3100,#fff3b8);font-weight:700;padding:0 7px;border-radius:5px;margin-right:6px;white-space:nowrap}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:4.5em;margin-inline-start:-5em;color:var(--mut)}}
 </style>
 <h2>경기 순서</h2>
@@ -133,10 +134,19 @@ for(const k in pos){
   MEM[k].forEach((x,i)=>{const t=mk('text',{x:pos[k][0],y:pos[k][1]+(i?8:-8),'text-anchor':'middle','dominant-baseline':'central','font-size':'12',fill:`var(${tc})`});t.textContent=x;g.appendChild(t);if(i===1&&k.endsWith('C'))partnerTxt[k]=t;});
   g.addEventListener('click',()=>pickTeam(k));nodes.appendChild(g);circles[k]=g;
 }
+const bcLayer=mk('g',{style:'display:none'});$('hex').appendChild(bcLayer);
+for(let g=1;g<=6;g++){
+  const ang=(-90+60*(g-1))*Math.PI/180,lx=cx+(R+88)*Math.cos(ang),ly=cy+(R+88)*Math.sin(ang),p=CP[g+'C'];
+  const rows=g===1?[[p[0],p[1],0],[p[2],p[3],2]].map(([a,b,i],j)=>[`${i+1}R ${a} · ${i+2}R ${b}`,ly+20+j*17])
+    :g===4?[[p[0],p[1],0],[p[2],p[3],2]].map(([a,b,i],j)=>[`${i+1}R ${a} · ${i+2}R ${b}`,ly-37+j*17])
+    :p.map((a,i)=>[`${i+1}R ${a}`,ly+19+i*16]);
+  rows.forEach(([txt,y])=>{const t=mk('text',{x:lx,y,'text-anchor':'middle','dominant-baseline':'central','font-size':'12','font-weight':'500',fill:'var(--cS)'});t.textContent=txt;bcLayer.appendChild(t);});
+}
 const setPartners=r=>{for(const k in partnerTxt)partnerTxt[k].textContent=(r>=1&&r<=4)?CP[k][r-1]:'+ 짝';};
 function apply(f,focus,keep){
+  bcLayer.style.display='none';
   const vis=[];
-  lines.forEach(o=>{const on=f(o);if(on){vis.push(o);(focus?over:under).appendChild(o.l);o.l.setAttribute('opacity','1');}else{under.appendChild(o.l);o.l.setAttribute('opacity',focus?'0':'1');}if(o.tr)o.tr.style.display=on?'':'none';});
+  lines.forEach(o=>{const on=f(o);if(on){vis.push(o);under.appendChild(o.l);o.l.setAttribute('opacity','1');}else{under.appendChild(o.l);o.l.setAttribute('opacity',focus?'0':'1');}if(o.tr)o.tr.style.display=on?'':'none';});
   placeLabels(vis);
   const used=new Set(vis.flatMap(o=>[o.a,o.b]));if(keep)keep.forEach(k=>used.add(k));
   for(const k in circles)circles[k].setAttribute('opacity',(!focus||used.has(k))?'1':'0.1');
@@ -148,18 +158,34 @@ function setBtn(r,t,g){
   for(const k in gLabels)gLabels[k].setAttribute('text-decoration',String(k)===String(g)?'underline':'none');
 }
 const base=info.textContent;
+function bcList(){
+  info.textContent='';
+  const h=document.createElement('div');h.textContent='BC팀 라운드별 짝 순서';h.style.cssText='color:var(--ink);font-weight:500';info.appendChild(h);
+  for(let g=1;g<=6;g++){const k=g+'C';
+    const ns=lines.filter(o=>o.a===k||o.b===k).sort((x,y)=>x.n-y.n);
+    const row=document.createElement('div');row.className='bcrow';
+    const sp=document.createElement('span');sp.className='gn';sp.textContent=NAMES[g];row.appendChild(sp);
+    const fx=document.createElement('b');fx.textContent=MEM[k][0]+' + ';row.appendChild(fx);
+    row.appendChild(document.createTextNode(ns.map((o,i)=>CP[k][i]+' ('+o.n+'경기)').join(' → ')));
+    info.appendChild(row);}
+}
 const note=(title)=>{info.textContent=title+' · 아래 경기 순서표에 표시됩니다.';};
-function show(r){apply(o=>r==='0'||String(o.r)===r,r!=='0');setPartners(parseInt(r));setBtn(r,'-','-');info.textContent=base;}
-function pickType(t){const mine=lines.filter(o=>o.t===t);apply(o=>o.t===t,true,Object.keys(pos).filter(k=>k[1]===t));setPartners(0);setBtn('-',t,'-');note(TL[t]+'팀 경기 '+mine.length+'개');}
-function pickTeam(k){const mine=lines.filter(o=>o.a===k||o.b===k);apply(o=>mine.includes(o),true);setPartners(0);setBtn('-','-','-');note(nm(k)+' 경기 '+mine.length+'개');}
-function pickGroup(g){const gs=String(g),mine=lines.filter(o=>o.a[0]===gs||o.b[0]===gs);apply(o=>mine.includes(o),true,[gs+'A',gs+'B',gs+'C']);setPartners(0);setBtn('-','-',g);note(NAMES[g]+' 조 경기 '+mine.length+'개');}
+function show(r){orient();apply(o=>r==='0'||String(o.r)===r,r!=='0');setPartners(parseInt(r));setBtn(r,'-','-');info.textContent=base;}
+function pickType(t){orient();const mine=lines.filter(o=>o.t===t);apply(o=>o.t===t,true,Object.keys(pos).filter(k=>k[1]===t));setPartners(0);setBtn('-',t,'-');note(TL[t]+'팀 경기 '+mine.length+'개');if(t==='C'){bcList();bcLayer.style.display='';}}
+function pickTeam(k){orient(o=>o.b===k);const mine=lines.filter(o=>o.a===k||o.b===k);apply(o=>mine.includes(o),true);setPartners(0);setBtn('-','-','-');note(nm(k)+' 경기 '+mine.length+'개');}
+function pickGroup(g){orient(o=>o.b[0]===String(g));const gs=String(g),mine=lines.filter(o=>o.a[0]===gs||o.b[0]===gs);apply(o=>mine.includes(o),true,[gs+'A',gs+'B',gs+'C']);setPartners(0);setBtn('-','-',g);note(NAMES[g]+' 조 경기 '+mine.length+'개');}
 document.querySelectorAll('#rbar button').forEach(b=>b.addEventListener('click',()=>show(b.dataset.r)));
 document.querySelectorAll('#tbar button').forEach(b=>b.addEventListener('click',()=>pickType(b.dataset.t)));
 document.querySelectorAll('#gbar button').forEach(b=>b.addEventListener('click',()=>pickGroup(b.dataset.g)));
 const tb=$('tb');
+const cell=(td,g,v)=>{td.textContent='';const sp=document.createElement('span');sp.className='gn';sp.textContent=g;td.appendChild(sp);td.appendChild(document.createTextNode(v));};
+const fillRow=(o,flip)=>{const [ma,pa,mb,pb]=flip?[o.b,o.pb,o.a,o.pa]:[o.a,o.pa,o.b,o.pb];cell(o.tl,NAMES[ma[0]],pa.replace('/','·'));cell(o.tr2,NAMES[mb[0]],pb.replace('/','·'));};
 lines.forEach(o=>{const tr=document.createElement('tr');o.tr=tr;
-  [[String(o.n),'번호','n'],[o.r+'R','라운드'],[o.pa.replace('/','·'),'팀','',NAMES[o.a[0]]],[o.pb.replace('/','·'),'상대','',NAMES[o.b[0]]]].forEach(([v,l,c,g])=>{const td=document.createElement('td');if(g){const sp=document.createElement('span');sp.className='gn';sp.textContent=g;td.appendChild(sp);td.appendChild(document.createTextNode(v));}else td.textContent=v;td.dataset.l=l;if(c)td.className=c;tr.appendChild(td);});
+  const mkTd=(l,c)=>{const td=document.createElement('td');td.dataset.l=l;if(c)td.className=c;tr.appendChild(td);return td;};
+  mkTd('번호','n').textContent=String(o.n);mkTd('라운드').textContent=o.r+'R';
+  o.tl=mkTd('팀');o.tr2=mkTd('상대');fillRow(o,false);
   tb.appendChild(tr);});
+const orient=fn=>lines.forEach(o=>fillRow(o,fn?fn(o):false));
 show('0');
 }
 </script>
